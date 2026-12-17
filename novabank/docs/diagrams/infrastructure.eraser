@@ -1,0 +1,75 @@
+// Paste into eraser.io: New diagram, Cloud architecture, then paste this code.
+// If an icon name is not recognised, delete the [icon: ...] part or pick another from the icon list.
+title NovaBank on AWS
+
+Users [icon: users, color: blue] {
+  Customer [icon: user]
+  Underwriter [icon: user-check]
+}
+
+AWS Account us-east-1 [icon: aws, color: orange] {
+
+  EC2 Amazon Linux 2023 [icon: aws-ec2, color: blue] {
+    WebApp [label: "Web app and API :8000", icon: server]
+    Heartbeat [label: "Metrics and heartbeat", icon: activity]
+    WireMock [label: "WireMock in Docker :8080 (credit, fraud, documents)", icon: docker]
+  }
+
+  AgentCore Runtime [label: "AgentCore Runtime: 7 runtimes, 7 zips, 7 IAM roles", icon: aws-bedrock, color: green] {
+    Coordinator [icon: workflow]
+    Intake [icon: bot]
+    Document [icon: bot]
+    Policy [icon: bot]
+    Credit [icon: bot]
+    Compliance [icon: bot]
+    Decision [icon: bot]
+  }
+
+  CodeBucket [label: "S3: 8 zips, 7 agents + tools (versioned)", icon: aws-s3]
+  Bedrock [label: "Bedrock Nova Lite", icon: aws-bedrock]
+  Guardrail [icon: shield]
+  Gateway [label: "AgentCore Gateway", icon: aws-api-gateway]
+  Cognito [icon: aws-cognito]
+  Secrets [label: "Secrets Manager", icon: aws-secrets-manager]
+  ToolsLambda [label: "Tools Lambda (inside a VPC)", icon: aws-lambda]
+  Roles [label: "IAM roles: one per agent + tools", icon: aws-iam]
+  Memory [label: "AgentCore Memory", icon: database]
+
+  Monitoring [icon: aws-cloudwatch, color: purple] {
+    Metrics [label: "CloudWatch metrics NovaBank", icon: aws-cloudwatch]
+    Alarms [label: "5 alarms", icon: aws-cloudwatch]
+    SNS [label: "Email (SNS)", icon: aws-sns]
+    You [label: "You: troubleshoot and fix", icon: user]
+    Switches [label: "Parameter Store live switches", icon: aws-systems-manager]
+    Dashboard [icon: aws-cloudwatch]
+    Logs [label: "Logs and traces", icon: aws-cloudwatch]
+  }
+}
+
+Customer > WebApp: chat
+Underwriter > WebApp: review queue
+WebApp > Coordinator: invoke
+Coordinator > Intake
+Coordinator > Document
+Coordinator > Policy
+Coordinator > Credit
+Coordinator > Compliance
+Coordinator > Decision
+CodeBucket > AgentCore Runtime: code zip
+Intake > Bedrock
+Credit > Gateway: tools
+Gateway > ToolsLambda
+ToolsLambda > WireMock: HTTP port 8080
+Gateway > Cognito: login
+Cognito > Secrets
+Intake > Memory
+Bedrock > Guardrail
+
+Heartbeat > Metrics: every minute
+Metrics > Alarms
+Alarms > SNS: email
+SNS > You
+You > Switches: changed by hand
+Switches > WebApp: read every 10s
+Metrics > Dashboard
+AgentCore Runtime > Logs

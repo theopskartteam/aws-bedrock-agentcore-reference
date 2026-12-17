@@ -1,0 +1,57 @@
+# CI: prove the change is safe, then build the files that will be deployed.
+# The pipeline calls this first. You can also run it by hand: Actions, CI, Run workflow.
+name: CI
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit to test and build. Empty means the commit that started the run.
+        type: string
+        default: ""
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Run the tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+
+  build:
+    name: Build the zips
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # One zip per agent (arm64 packages, Python 3.13 runtime) plus the tools Lambda. build.sh also checks every zip.
+      - run: ./scripts/build.sh
+      # The web app release that goes to the EC2 instance.
+      - run: python3 scripts/pack.py app build/app/novabank-app.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: |
+            build/zips
+            build/app
+          if-no-files-found: error
+          retention-days: 7

@@ -1,0 +1,6 @@
+starlette
+uvicorn
+pytest
+boto3
+httpx
+pyyaml

@@ -1,0 +1,20 @@
+{
+  "name": "credit-bureau-C-1001",
+  "request": {
+    "method": "GET",
+    "urlPath": "/credit-bureau/v1/profiles/C-1001"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "customer_id": "C-1001",
+      "name": "Maya Chen",
+      "credit_score": 742,
+      "monthly_debt": 450,
+      "applications_last_30d": 1
+    }
+  }
+}

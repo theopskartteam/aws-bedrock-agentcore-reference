@@ -1,0 +1,116 @@
+[
+  {
+    "name": "get_credit_profile",
+    "description": "Look up the credit score and monthly debt for a customer.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "customer_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "customer_id"
+      ]
+    }
+  },
+  {
+    "name": "get_documents",
+    "description": "Fetch the identity document and payslip on file for a customer.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "customer_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "customer_id"
+      ]
+    }
+  },
+  {
+    "name": "calculate_payment",
+    "description": "Calculate the monthly payment for a fixed-rate loan.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "amount": {
+          "type": "number"
+        },
+        "annual_rate_pct": {
+          "type": "number"
+        },
+        "term_months": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "amount",
+        "annual_rate_pct",
+        "term_months"
+      ]
+    }
+  },
+  {
+    "name": "calculate_dti",
+    "description": "Calculate debt-to-income percent after the new payment.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "monthly_income": {
+          "type": "number"
+        },
+        "monthly_debt": {
+          "type": "number"
+        },
+        "new_payment": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "monthly_income",
+        "monthly_debt",
+        "new_payment"
+      ]
+    }
+  },
+  {
+    "name": "check_fraud_signals",
+    "description": "Check fraud rules FR-1 and FR-2 for an application.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "customer_id": {
+          "type": "string"
+        },
+        "stated_income": {
+          "type": "number"
+        },
+        "verified_income": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "customer_id",
+        "stated_income",
+        "verified_income"
+      ]
+    }
+  },
+  {
+    "name": "search_policy",
+    "description": "Search the NovaBank loan policy documents.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "query"
+      ]
+    }
+  }
+]

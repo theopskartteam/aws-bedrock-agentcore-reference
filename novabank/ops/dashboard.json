@@ -1,0 +1,225 @@
+{
+  "widgets": [
+    {
+      "type": "alarm",
+      "x": 0,
+      "y": 0,
+      "width": 24,
+      "height": 3,
+      "properties": {
+        "title": "Alarms",
+        "alarms": [
+          "arn:aws:cloudwatch:us-east-1:<ACCOUNT_ID>:alarm:novabank-heartbeat-missing",
+          "arn:aws:cloudwatch:us-east-1:<ACCOUNT_ID>:alarm:novabank-workflow-errors",
+          "arn:aws:cloudwatch:us-east-1:<ACCOUNT_ID>:alarm:novabank-chat-errors",
+          "arn:aws:cloudwatch:us-east-1:<ACCOUNT_ID>:alarm:novabank-latency-high",
+          "arn:aws:cloudwatch:us-east-1:<ACCOUNT_ID>:alarm:novabank-token-spike"
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 3,
+      "width": 8,
+      "height": 6,
+      "properties": {
+        "title": "Applications processed",
+        "region": "us-east-1",
+        "stat": "Sum",
+        "period": 300,
+        "view": "timeSeries",
+        "metrics": [
+          [
+            "NovaBank",
+            "ApplicationsProcessed"
+          ],
+          [
+            "NovaBank",
+            "DegradedApplications"
+          ],
+          [
+            "NovaBank",
+            "RateLimited"
+          ]
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "x": 8,
+      "y": 3,
+      "width": 8,
+      "height": 6,
+      "properties": {
+        "title": "Application time (ms)",
+        "region": "us-east-1",
+        "stat": "Average",
+        "period": 300,
+        "view": "timeSeries",
+        "metrics": [
+          [
+            "NovaBank",
+            "ApplicationLatencyMs"
+          ]
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "x": 16,
+      "y": 3,
+      "width": 8,
+      "height": 6,
+      "properties": {
+        "title": "Tokens per application (average)",
+        "region": "us-east-1",
+        "stat": "Average",
+        "period": 300,
+        "view": "timeSeries",
+        "metrics": [
+          [
+            "NovaBank",
+            "TokensPerApplication"
+          ]
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 9,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "title": "Time per stage (ms, average)",
+        "region": "us-east-1",
+        "stat": "Average",
+        "period": 300,
+        "view": "timeSeries",
+        "metrics": [
+          [
+            "NovaBank",
+            "StageLatencyMs",
+            "Stage",
+            "documents + policy (parallel)"
+          ],
+          [
+            "NovaBank",
+            "StageLatencyMs",
+            "Stage",
+            "credit"
+          ],
+          [
+            "NovaBank",
+            "StageLatencyMs",
+            "Stage",
+            "compliance"
+          ],
+          [
+            "NovaBank",
+            "StageLatencyMs",
+            "Stage",
+            "decision"
+          ]
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "x": 12,
+      "y": 9,
+      "width": 12,
+      "height": 6,
+      "properties": {
+        "title": "Estimated model cost (USD)",
+        "region": "us-east-1",
+        "stat": "Sum",
+        "period": 300,
+        "view": "timeSeries",
+        "metrics": [
+          [
+            "NovaBank",
+            "EstimatedCostUsd"
+          ]
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "x": 0,
+      "y": 15,
+      "width": 8,
+      "height": 6,
+      "properties": {
+        "title": "Errors: workflow and chat",
+        "region": "us-east-1",
+        "stat": "Sum",
+        "period": 300,
+        "view": "timeSeries",
+        "metrics": [
+          [
+            "NovaBank",
+            "WorkflowErrors"
+          ],
+          [
+            "NovaBank",
+            "ChatErrors"
+          ]
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "x": 8,
+      "y": 15,
+      "width": 8,
+      "height": 6,
+      "properties": {
+        "title": "Safety: attacks, denied tool calls, rule overrides",
+        "region": "us-east-1",
+        "stat": "Sum",
+        "period": 300,
+        "view": "timeSeries",
+        "metrics": [
+          [
+            "NovaBank",
+            "InjectionAttempt"
+          ],
+          [
+            "NovaBank",
+            "ToolDenied"
+          ],
+          [
+            "NovaBank",
+            "GuardOverride"
+          ],
+          [
+            "NovaBank",
+            "BlockedRequests"
+          ]
+        ]
+      }
+    },
+    {
+      "type": "metric",
+      "x": 16,
+      "y": 15,
+      "width": 8,
+      "height": 6,
+      "properties": {
+        "title": "App heartbeat (should be 1 every minute)",
+        "region": "us-east-1",
+        "stat": "Sum",
+        "period": 60,
+        "view": "timeSeries",
+        "metrics": [
+          [
+            "NovaBank",
+            "Heartbeat"
+          ]
+        ]
+      }
+    }
+  ]
+}

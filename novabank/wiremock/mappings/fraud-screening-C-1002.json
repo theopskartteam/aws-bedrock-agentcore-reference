@@ -1,0 +1,17 @@
+{
+  "name": "fraud-screening-C-1002",
+  "request": {
+    "method": "GET",
+    "urlPath": "/fraud-screening/v1/customers/C-1002/velocity"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "customer_id": "C-1002",
+      "applications_last_30d": 1
+    }
+  }
+}

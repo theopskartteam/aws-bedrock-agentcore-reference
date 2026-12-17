@@ -1,0 +1,202 @@
+# The NovaBank pipeline. One file, two lanes. The repository variable DEPLOY_MODE picks the lane:
+#   console    you built the stack by clicking (guides 03 and 04). The pipeline updates it. Guide 10.
+#   terraform  you built the stack with Terraform (infra/). The pipeline plans and applies it. Guide 12.
+# With DEPLOY_MODE unset it only tests and builds, which is what you want while you are learning.
+#
+# Every pull request:      tests, build, (terraform lane: show the plan)
+# Every merge to main:     tests, build, then WAIT for your approval, then deploy
+# Rollback:                Actions, Pipeline, Run workflow, type the commit you want. Same path, older code.
+name: Pipeline
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Commit or tag to deploy. Empty means the latest main. Type an older commit to roll back."
+        required: false
+        default: ""
+
+# Only one deploy at a time. Each pull request has its own lane, so a test run never cancels a waiting deploy.
+# If you merge twice quickly, the older run that has not started yet is dropped: the newer main contains it anyway.
+concurrency:
+  group: novabank-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.number) || 'deploy' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ inputs.ref || '' }}
+
+  # ---------------- lane 1: the stack you built in the console ----------------
+  deploy-console:
+    name: Deploy (console stack)
+    needs: ci
+    if: ${{ vars.DEPLOY_MODE == 'console' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: production        # this is the approval gate: a person clicks Approve
+    permissions:
+      id-token: write              # lets GitHub prove to AWS who it is (no stored keys)
+      contents: read
+    env:
+      CODE_BUCKET: ${{ vars.CODE_BUCKET }}
+      APP_INSTANCE_ID: ${{ vars.APP_INSTANCE_ID }}
+      AWS_REGION: ${{ vars.AWS_REGION }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: build
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install boto3
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: What will change (changes nothing)
+        run: python scripts/ci_deploy.py all --dry-run
+      - name: Deploy
+        run: python scripts/ci_deploy.py all
+
+  # ---------------- lane 2: the stack you built with Terraform ----------------
+  terraform-plan:
+    name: Terraform plan
+    needs: ci
+    if: ${{ vars.DEPLOY_MODE == 'terraform' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      TF_IN_AUTOMATION: "true"
+      TF_VAR_my_ip_cidr: ${{ vars.MY_IP_CIDR }}
+      TF_VAR_alert_email: ${{ vars.ALERT_EMAIL }}
+      TF_VAR_customer_notice_email: ${{ vars.CUSTOMER_NOTICE_EMAIL }}
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: build
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "~> 1.10"
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Point Terraform at the state bucket
+        run: |
+          cat > backend_override.tf <<TF
+          terraform {
+            backend "s3" {
+              bucket       = "${{ vars.TF_STATE_BUCKET }}"
+              key          = "novabank/terraform.tfstate"
+              region       = "${{ vars.AWS_REGION }}"
+              use_lockfile = true
+            }
+          }
+          TF
+      - run: terraform fmt -check -recursive
+      - run: terraform init -input=false
+      - run: terraform validate
+      - name: Plan
+        run: terraform plan -input=false -no-color -out=tfplan
+      - name: Show the plan on the run page
+        run: |
+          { echo '### Terraform plan'; echo '```'; terraform show -no-color tfplan; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: ${{ github.event_name != 'pull_request' }}
+        with:
+          name: tfplan
+          path: infra/tfplan
+          retention-days: 1
+
+  terraform-apply:
+    name: Terraform apply
+    needs: terraform-plan
+    if: ${{ vars.DEPLOY_MODE == 'terraform' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: production        # approval gate
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      TF_IN_AUTOMATION: "true"
+      TF_VAR_my_ip_cidr: ${{ vars.MY_IP_CIDR }}
+      TF_VAR_alert_email: ${{ vars.ALERT_EMAIL }}
+      TF_VAR_customer_notice_email: ${{ vars.CUSTOMER_NOTICE_EMAIL }}
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      SKIP_TOOLS_CHECK: "1"        # the Terraform stack signs in with IAM, not the Cognito secret that check_tools.py reads
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: build
+      - uses: actions/download-artifact@v4
+        with:
+          name: tfplan
+          path: infra
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "~> 1.10"
+          terraform_wrapper: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install boto3
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Point Terraform at the state bucket
+        working-directory: infra
+        run: |
+          cat > backend_override.tf <<TF
+          terraform {
+            backend "s3" {
+              bucket       = "${{ vars.TF_STATE_BUCKET }}"
+              key          = "novabank/terraform.tfstate"
+              region       = "${{ vars.AWS_REGION }}"
+              use_lockfile = true
+            }
+          }
+          TF
+      - name: Apply the plan you approved
+        working-directory: infra
+        run: |
+          terraform init -input=false
+          terraform apply -input=false tfplan
+      # Terraform builds the infrastructure and the agents. The web app code on the instance changes without a new instance,
+      # so the same script that the console lane uses ships it, then proves the whole path with one real application.
+      - name: Ship the web app and run the smoke test
+        working-directory: infra
+        run: |
+          export CODE_BUCKET="$(terraform output -raw code_bucket)"
+          export APP_INSTANCE_ID="$(terraform output -raw app_instance_id)"
+          cd ..
+          python scripts/ci_deploy.py app
+          python scripts/ci_deploy.py smoke

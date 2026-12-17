@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NovaBank LoanAssist on AWS: how it fits together</title>
+<style>
+  :root { --bg:#0e1621; --panel:#16212f; --line:#2b3a4d; --text:#e8eef6; --muted:#9db0c6; --dim:.18; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  header { padding:14px 28px 4px; display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 24px; }
+  h1 { font-size:28px; margin:0; }
+  header p { margin:0; color:var(--muted); font-size:17px; }
+  #stage { padding:0 16px; }
+  svg { width:100%; height:auto; display:block; }
+  .node rect { stroke-width:2; rx:12; transition:opacity .25s, stroke-width .2s; cursor:pointer; }
+  .node text { pointer-events:none; }
+  .node .t { font-size:19px; font-weight:700; fill:#fff; }
+  .node .s { font-size:14px; fill:#dbe6f2; }
+  .group { fill:none; stroke:#3b4c62; stroke-width:2; stroke-dasharray:8 6; rx:16; }
+  .glabel { font-size:15px; fill:var(--muted); font-weight:600; letter-spacing:.04em; }
+  .edge { fill:none; stroke:#7d93ad; stroke-width:2.5; marker-end:url(#arr); transition:opacity .25s; }
+  .edge.both { marker-start:url(#arrs); }
+  .elabel { font-size:14px; fill:#b8c7d9; transition:opacity .25s; }
+  .dim { opacity:var(--dim); }
+  .node:hover rect { stroke-width:4; }
+  .on rect { stroke-width:5 !important; }
+  .edge.on { stroke:#ffd166; stroke-width:5; stroke-dasharray:14 9; animation:flow .8s linear infinite; marker-end:url(#arrOn); }
+  .edge.both.on { marker-start:url(#arrsOn); }
+  .elabel.on { fill:#ffd166; font-weight:700; }
+  @keyframes flow { to { stroke-dashoffset:-23; } }
+  .c-user rect{fill:#334155;stroke:#94a3b8}
+  .c-app rect{fill:#1d4ed8;stroke:#93c5fd}
+  .c-agent rect{fill:#6d28d9;stroke:#c4b5fd}
+  .c-coord rect{fill:#4c1d95;stroke:#c4b5fd}
+  .c-ai rect{fill:#0f766e;stroke:#5eead4}
+  .c-sec rect{fill:#b91c1c;stroke:#fca5a5}
+  .c-data rect{fill:#a16207;stroke:#fde68a}
+  .c-id rect{fill:#be5a38;stroke:#fdba9b}
+  .c-msg rect{fill:#15803d;stroke:#86efac}
+  #panel { margin:8px 28px 18px; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px 20px; display:grid; grid-template-columns:1fr auto; gap:10px 24px; align-items:center; }
+  #title { font-size:24px; font-weight:700; margin:0 0 4px; }
+  #text { font-size:20px; line-height:1.45; margin:0; }
+  #controls { display:flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:flex-end; }
+  button { background:#243449; color:var(--text); border:1px solid #3d5470; border-radius:10px; padding:10px 18px; font-size:17px; cursor:pointer; }
+  button:hover { background:#2f4562; }
+  button.primary { background:#2563eb; border-color:#60a5fa; }
+  #count { color:var(--muted); font-size:16px; min-width:70px; text-align:center; }
+  #legend { display:flex; flex-wrap:wrap; gap:6px 18px; padding:0 28px 10px; font-size:14px; color:var(--muted); }
+  #legend span::before { content:""; display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:6px; background:var(--c); vertical-align:-1px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>NovaBank LoanAssist on AWS</h1>
+  <p>Click any box to see what it does. Use Next to follow one loan application from the chat to the customer's email.</p>
+</header>
+<div id="stage">
+<svg id="svg" viewBox="0 90 1700 720" role="img" aria-label="AWS architecture of NovaBank LoanAssist">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#7d93ad"/></marker>
+    <marker id="arrs" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7d93ad"/></marker>
+    <marker id="arrOn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#ffd166"/></marker>
+    <marker id="arrsOn" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ffd166"/></marker>
+  </defs>
+  <g id="groups"></g>
+  <g id="edges"></g>
+  <g id="nodes"></g>
+</svg>
+</div>
+<div id="legend">
+  <span style="--c:#1d4ed8">Your application (EC2)</span>
+  <span style="--c:#6d28d9">AgentCore Runtimes (the agents)</span>
+  <span style="--c:#0f766e">AI services</span>
+  <span style="--c:#be5a38">Login and secrets</span>
+  <span style="--c:#a16207">Tools and data</span>
+  <span style="--c:#15803d">Customer messages</span>
+</div>
+<div id="panel">
+  <div>
+    <p id="title"></p>
+    <p id="text"></p>
+  </div>
+  <div id="controls">
+    <button id="prev">&larr; Back</button>
+    <span id="count"></span>
+    <button id="next" class="primary">Next &rarr;</button>
+    <button id="play">Play</button>
+    <button id="all">Show all</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ---------- the picture: boxes, groups, arrows ---------- */
+const NODES = [
+  // people
+  {id:"customer", x:30, y:170, w:180, h:80, cls:"c-user", t:"Customer", s:"browser, chat",
+   d:"Chats about a loan in plain words. Sees only a plain status (Checking, With an underwriter, Approved ...) and a fixed message. Never sees agent details, scores or income."},
+  {id:"underwriter", x:30, y:290, w:180, h:80, cls:"c-user", t:"Underwriter", s:"the human decision",
+   d:"A person. Sees the agents' results and a draft letter, then chooses Approve, Return for more info, or Reject. The agents only recommend. They can never approve a loan."},
+  {id:"operator", x:30, y:410, w:180, h:80, cls:"c-user", t:"Operator", s:"platform engineer",
+   d:"Watches how the system runs: live switches (pause the agents, limit applications), all applications, the flow board and the numbers. Cannot decide applications."},
+  // EC2
+  {id:"webapp", x:280, y:330, w:270, h:90, cls:"c-app", t:"Web app and API", s:"FastAPI, port 8000",
+   d:"Runs on the EC2 instance. Three screens (customer, underwriter, operator). It talks to the agents with the instance's IAM role, so there are no keys. It saves chats in Memory, stores applications in a local SQLite file and sends customer notices through SNS."},
+  {id:"wiremock", x:280, y:490, w:270, h:90, cls:"c-data", t:"WireMock", s:"fake credit bureau, documents, fraud",
+   d:"Plays the outside companies (credit bureau, document service, fraud vendor) with fixed mock data in a Docker container on the same instance. Port 8080. Only the tools Lambda is allowed to reach it."},
+  // memory and notices
+  {id:"memory", x:280, y:120, w:270, h:80, cls:"c-ai", t:"AgentCore Memory", s:"novabank_chat",
+   d:"Short-term memory for the chat, kept per customer so one customer never sees another's conversation. Used by the web app, not by the agents."},
+  {id:"sns", x:280, y:670, w:270, h:80, cls:"c-msg", t:"SNS topic", s:"novabank-customer-notices",
+   d:"When the underwriter decides, the web app publishes a short notice here and SNS emails it. The email has the customer's name, the application number and the status. No income, scores or ID details."},
+  {id:"mail", x:30, y:670, w:180, h:80, cls:"c-msg", t:"Email", s:"customer notice",
+   d:"In the lab every customer notice goes to one mailbox you subscribe yourself, with the customer's name in the subject. The email address is not stored in the code."},
+  // runtimes
+  {id:"coordinator", x:660, y:150, w:470, h:80, cls:"c-coord", t:"Coordinator", s:"runs the agents in a fixed order",
+   d:"Not an AI. Plain code that calls the six specialists in a fixed order and gathers their answers. It never calls the tools itself and does not call the model."},
+  {id:"intake", x:660, y:262, w:225, h:78, cls:"c-agent", t:"Intake", s:"chat to application form",
+   d:"The first agent. Reads the customer's message, fills in product, amount, term and income, and asks for anything missing. Uses the guardrail and the model. No tools."},
+  {id:"document", x:905, y:262, w:225, h:78, cls:"c-agent", t:"Document", s:"ID and payslip check",
+   d:"Checks that the identity document is valid and finds the verified income. Calls a tool through the Gateway."},
+  {id:"policy", x:660, y:360, w:225, h:78, cls:"c-agent", t:"Policy", s:"loan rules and rate table",
+   d:"Looks up the bank's loan rules for the product (minimum score, rate table, limits) using the search_policy tool."},
+  {id:"credit", x:905, y:360, w:225, h:78, cls:"c-agent", t:"Credit", s:"score, rate, payment, DTI",
+   d:"Reads the credit profile, picks the rate from the rule's rate table, and calculates the monthly payment and debt-to-income ratio."},
+  {id:"compliance", x:660, y:458, w:225, h:78, cls:"c-agent", t:"Compliance", s:"fraud and income check",
+   d:"Compares stated income with verified income and checks fraud signals. Raises a flag for the human if something does not match."},
+  {id:"decision", x:905, y:458, w:225, h:78, cls:"c-agent", t:"Decision", s:"recommends only",
+   d:"Reads everything the others found and writes a recommendation and a draft letter. Uses the guardrail and the model. It only recommends. A person decides."},
+  // right column
+  {id:"model", x:1270, y:120, w:340, h:80, cls:"c-ai", t:"Bedrock: Nova Lite", s:"the model every agent thinks with",
+   d:"Amazon Nova Lite, called through the US inference profile us.amazon.nova-lite-v1:0. Intake, the four tool agents and decision call it. The coordinator does not."},
+  {id:"guardrail", x:1270, y:230, w:340, h:80, cls:"c-sec", t:"Bedrock Guardrail", s:"novabank-guardrail",
+   d:"Screens messages for prompt attacks and masks social security and card numbers. Only intake (the customer's message) and decision (the final text) call it."},
+  {id:"gateway", x:1270, y:370, w:340, h:100, cls:"c-data", t:"AgentCore Gateway", s:"MCP server, only accepts a valid token",
+   d:"The front door for tools. It speaks MCP, checks that every caller holds a valid Cognito token, and forwards the call to the tools Lambda. There are six tools. approve_loan is not one of them."},
+  {id:"lambda", x:1270, y:535, w:340, h:90, cls:"c-data", t:"Tools Lambda", s:"novabank-tools, inside the VPC",
+   d:"Plain code. Each tool is a function: get_credit_profile, get_documents, calculate_payment, calculate_dti, check_fraud_signals, search_policy. It reads the outside systems in WireMock."},
+  // bottom
+  {id:"secrets", x:660, y:700, w:340, h:80, cls:"c-id", t:"Secrets Manager", s:"novabank/gateway",
+   d:"Holds the Cognito client id and client secret, the token URL and the scope. The tool agents read it at run time. The secret is never in an environment variable or a zip."},
+  {id:"cognito", x:1270, y:700, w:340, h:80, cls:"c-id", t:"Amazon Cognito", s:"hands out login tokens",
+   d:"The gateway's login system. An agent shows the client id and secret and gets a short-lived token. The Gateway then accepts only callers holding such a token."}
+];
+const GROUPS = [
+  {x:250, y:290, w:330, h:310, label:"EC2 INSTANCE"},
+  {x:630, y:100, w:530, h:470, label:"AGENTCORE RUNTIMES (7, each with its own zip and IAM role)"},
+  {x:1240, y:340, w:400, h:310, label:"TOOLS (reached only through the Gateway)"}
+];
+/* arrows: id, path (M/L points), optional label and position, both = arrow at both ends */
+const EDGES = [
+  {id:"e_cust",  p:"M210,210 L280,350", lbl:"chat", lx:240, ly:285},
+  {id:"e_uw",    p:"M210,330 L280,375", lbl:"decide", lx:226, ly:332},
+  {id:"e_op",    p:"M210,450 L280,400", lbl:"switches", lx:226, ly:440},
+  {id:"e_mem",   p:"M415,330 L415,200", lbl:"chat memory", lx:425, ly:270},
+  {id:"e_intake",p:"M550,355 L660,300", lbl:"IAM", lx:575, ly:318},
+  {id:"e_coord", p:"M550,345 L660,200", lbl:"IAM", lx:570, ly:248},
+  {id:"e_c2s",   p:"M895,230 L895,262", lbl:"", lx:0, ly:0},
+  {id:"e_model", p:"M1160,190 L1215,190 L1215,160 L1270,160", lbl:"thinks with", lx:1172, ly:232},
+  {id:"e_guard", p:"M1160,300 L1215,300 L1215,270 L1270,270", lbl:"intake + decision", lx:1172, ly:326},
+  {id:"e_secret",p:"M830,570 L830,700", lbl:"read the secret", lx:842, ly:660},
+  {id:"e_token", p:"M1000,740 L1270,740", lbl:"1. token request", lx:1050, ly:730, both:false},
+  {id:"e_tool",  p:"M1160,420 L1270,420", lbl:"tool call", lx:1190, ly:446},
+  {id:"e_valid", p:"M1625,440 L1670,440 L1670,740 L1610,740", lbl:"checks token", lx:1560, ly:690, both:false},
+  {id:"e_gl",    p:"M1440,470 L1440,535", lbl:"", lx:0, ly:0},
+  {id:"e_wm",    p:"M1270,590 L600,590 L600,545 L550,545", lbl:"reads outside systems (port 8080)", lx:700, ly:582},
+  {id:"e_sns",   p:"M415,580 L415,670", lbl:"publish", lx:425, ly:635},
+  {id:"e_mail",  p:"M280,710 L210,710", lbl:"email", lx:222, ly:700}
+];
+/* the walk-through: each step lights some boxes and arrows */
+const STEPS = [
+  {t:"1. The customer chats", x:"A customer opens the web page and writes in plain words: \"I want a 20000 car loan over 48 months, I earn 6200 a month.\" The message goes to the web app on EC2.", n:["customer","webapp"], e:["e_cust"]},
+  {t:"2. The web app remembers and asks intake", x:"The web app saves the chat in AgentCore Memory, then calls the Intake agent. It uses the EC2 instance's IAM role. There are no keys anywhere.", n:["webapp","memory","intake"], e:["e_mem","e_intake"]},
+  {t:"3. Intake screens and understands the message", x:"Intake sends the message through the Guardrail (prompt attacks, card and SSN numbers) and asks Nova Lite to turn the words into a form: product, amount, term, income. If something is missing, the customer is asked. When it is complete the status is READY.", n:["intake","guardrail","model"], e:["e_guard","e_model"]},
+  {t:"4. The coordinator takes over", x:"The web app tells the customer \"received, an underwriter will review it\" and calls the Coordinator. The Coordinator is plain code that runs the specialists in a fixed order.", n:["webapp","coordinator"], e:["e_coord"]},
+  {t:"5. Document and policy agents get a token", x:"The Document and Policy agents need data, so they use tools. Each reads the secret from Secrets Manager (client id and secret), asks Cognito for a token, and sends the tool call to the Gateway with that token.", n:["document","policy","secrets","cognito"], e:["e_secret","e_token","e_tool"]},
+  {t:"6. The Gateway checks the token and runs the tool", x:"The Gateway checks the token with Cognito. If it is valid, it calls the tools Lambda. The Lambda is just code: it reads the outside systems (WireMock, playing the credit bureau, the document service and the fraud vendor) and returns the answer.", n:["gateway","cognito","lambda","wiremock"], e:["e_tool","e_valid","e_gl","e_wm"]},
+  {t:"7. Credit and compliance do the same", x:"Credit gets the score, picks the rate and works out the monthly payment and debt-to-income. Compliance compares stated income with verified income and checks fraud signals. Same route: secret, token, Gateway, Lambda.", n:["credit","compliance","gateway","lambda","wiremock"], e:["e_tool","e_gl","e_wm"]},
+  {t:"8. Decision writes a recommendation", x:"The Decision agent reads everything, applies the bank's rules in code, and uses Nova Lite and the Guardrail to write a recommendation and a draft letter. It only recommends. It has no way to approve a loan.", n:["decision","model","guardrail"], e:["e_model","e_guard"]},
+  {t:"9. A human decides", x:"The application lands in the underwriter's queue with the agents' results. The underwriter chooses Approve, Return for more info, or Reject, and can write a note. This is the only place a loan is decided.", n:["underwriter","webapp"], e:["e_uw"]},
+  {t:"10. The customer is told", x:"The web app publishes a short notice to SNS, and SNS emails it. The customer also sees the outcome and the underwriter's note under My applications. If the application was returned, the customer can reply and it goes back to the underwriter.", n:["webapp","sns","mail","customer"], e:["e_sns","e_mail","e_cust"]},
+  {t:"Meanwhile: the operator watches", x:"The operator sees live switches, all applications, the flow board and the numbers. Alarms by email tell the operator when something is wrong. Nothing fixes itself: a person decides what to change.", n:["operator","webapp"], e:["e_op"]}
+];
+
+/* ---------- drawing ---------- */
+const NS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+const byId = {};
+GROUPS.forEach(g => { el("rect", {class:"group", x:g.x, y:g.y, width:g.w, height:g.h}, document.getElementById("groups"));
+  const t = el("text", {class:"glabel", x:g.x+14, y:g.y+22}, document.getElementById("groups")); t.textContent = g.label; });
+const edgeEls = {}, labelEls = {};
+EDGES.forEach(e => {
+  edgeEls[e.id] = el("path", {class:"edge", d:e.p, id:e.id}, document.getElementById("edges"));
+  if (e.lbl) { const t = el("text", {class:"elabel", x:e.lx, y:e.ly}, document.getElementById("edges")); t.textContent = e.lbl; labelEls[e.id] = t; }
+});
+NODES.forEach(n => {
+  const g = el("g", {class:"node " + n.cls, "data-id":n.id, tabindex:0}, document.getElementById("nodes"));
+  el("rect", {x:n.x, y:n.y, width:n.w, height:n.h}, g);
+  const t1 = el("text", {class:"t", x:n.x + n.w/2, y:n.y + 34, "text-anchor":"middle"}, g); t1.textContent = n.t;
+  const t2 = el("text", {class:"s", x:n.x + n.w/2, y:n.y + 58, "text-anchor":"middle"}, g); t2.textContent = n.s;
+  byId[n.id] = {n, g};
+  g.addEventListener("click", () => showNode(n.id));
+  g.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") showNode(n.id); });
+});
+
+/* ---------- interaction ---------- */
+let step = -1, timer = null;
+const $ = id => document.getElementById(id);
+function paint(nodeIds, edgeIds) {
+  const all = !nodeIds && !edgeIds;
+  for (const id in byId) { byId[id].g.classList.toggle("dim", !all && !nodeIds.includes(id)); byId[id].g.classList.toggle("on", !all && nodeIds.includes(id)); }
+  EDGES.forEach(e => { const on = !all && edgeIds.includes(e.id), dim = !all && !on;
+    edgeEls[e.id].classList.toggle("on", on); edgeEls[e.id].classList.toggle("dim", dim);
+    if (labelEls[e.id]) { labelEls[e.id].classList.toggle("on", on); labelEls[e.id].classList.toggle("dim", dim); } });
+}
+function showNode(id) {
+  stop(); step = -1; $("count").textContent = "";
+  const n = byId[id].n;
+  $("title").textContent = n.t + " (" + n.s + ")"; $("text").textContent = n.d;
+  const related = EDGES.filter(e => edgeTouches(e, n)).map(e => e.id);
+  paint([id], related);
+}
+function edgeTouches(e, n) { // an arrow touches a box when one of its end points is on the box border
+  const nums = e.p.match(/-?\d+/g).map(Number), pts = [];
+  for (let i = 0; i < nums.length; i += 2) pts.push([nums[i], nums[i+1]]);
+  const near = (p) => p[0] >= n.x-16 && p[0] <= n.x+n.w+16 && p[1] >= n.y-16 && p[1] <= n.y+n.h+16;
+  return near(pts[0]) || near(pts[pts.length-1]);
+}
+function showStep(i) {
+  step = Math.max(0, Math.min(STEPS.length-1, i));
+  const s = STEPS[step];
+  $("title").textContent = s.t; $("text").textContent = s.x;
+  $("count").textContent = (step+1) + " / " + STEPS.length;
+  paint(s.n, s.e);
+}
+function showAll() {
+  stop(); step = -1; $("count").textContent = "";
+  $("title").textContent = "The whole picture";
+  $("text").textContent = "Seven agents on AgentCore (coordinator, intake, document, policy, credit, compliance, decision), one tools Lambda behind a Gateway that only accepts a Cognito token, a Guardrail, Memory, SNS email notices, and WireMock playing the outside systems. Click a box, or press Next to follow one application.";
+  paint(null, null);
+}
+function stop() { if (timer) { clearInterval(timer); timer = null; $("play").textContent = "Play"; } }
+$("next").onclick = () => { stop(); showStep(step + 1); };
+$("prev").onclick = () => { stop(); showStep(step < 0 ? 0 : step - 1); };
+$("all").onclick = showAll;
+$("play").onclick = () => {
+  if (timer) { stop(); return; }
+  $("play").textContent = "Pause";
+  if (step >= STEPS.length - 1) step = -1;
+  showStep(step + 1);
+  timer = setInterval(() => { if (step >= STEPS.length - 1) { stop(); return; } showStep(step + 1); }, 6500);
+};
+document.addEventListener("keydown", ev => {
+  if (ev.key === "ArrowRight") { stop(); showStep(step + 1); }
+  if (ev.key === "ArrowLeft") { stop(); showStep(step < 0 ? 0 : step - 1); }
+  if (ev.key === "Escape") showAll();
+});
+showAll();
+</script>
+</body>
+</html>

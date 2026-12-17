@@ -1,0 +1,20 @@
+{
+  "name": "credit-bureau-C-1002",
+  "request": {
+    "method": "GET",
+    "urlPath": "/credit-bureau/v1/profiles/C-1002"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "customer_id": "C-1002",
+      "name": "Omar Haddad",
+      "credit_score": 668,
+      "monthly_debt": 900,
+      "applications_last_30d": 1
+    }
+  }
+}

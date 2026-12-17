@@ -1,0 +1,15 @@
+[Unit]
+Description=NovaBank LoanAssist (web app and API)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ec2-user
+WorkingDirectory=/home/ec2-user/novabank
+EnvironmentFile=/etc/novabank.env
+ExecStart=/home/ec2-user/novabank/.venv/bin/python -m novabank.backend.app
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

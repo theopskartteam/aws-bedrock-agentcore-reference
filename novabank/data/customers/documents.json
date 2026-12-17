@@ -1,0 +1,7 @@
+{
+  "C-1001": {"identity": {"name": "Maya Chen",     "expires": "2030-05-01", "valid": true}, "payslip": {"name": "Maya Chen",     "monthly_income": 6200, "valid": true}},
+  "C-1002": {"identity": {"name": "Omar Haddad",   "expires": "2029-11-15", "valid": true}, "payslip": {"name": "Omar Haddad",   "monthly_income": 4300, "valid": true}},
+  "C-1003": {"identity": {"name": "Priya Nair",    "expires": "2031-02-20", "valid": true}, "payslip": {"name": "Priya Nair",    "monthly_income": 5000, "valid": true}},
+  "C-1004": {"identity": {"name": "Liam O'Brien",  "expires": "2025-01-10", "valid": false}, "payslip": {"name": "Liam O'Brien",  "monthly_income": 3900, "valid": true}},
+  "C-1005": {"identity": {"name": "Sofia Alvarez", "expires": "2030-09-09", "valid": true}, "payslip": {"name": "Sofia Alvarez", "monthly_income": 3800, "valid": true}}
+}

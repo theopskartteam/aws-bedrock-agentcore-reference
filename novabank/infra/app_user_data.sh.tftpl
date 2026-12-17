@@ -1,0 +1,36 @@
+#!/bin/bash
+# First boot of the web app instance. The same steps as guides 03 and 04, step 11, in one script.
+# The log is in /var/log/cloud-init-output.log
+set -euxo pipefail
+
+dnf install -y python3.12 python3.12-pip docker
+systemctl enable --now docker
+
+mkdir -p /var/lib/novabank /home/ec2-user/novabank
+aws s3api get-object --bucket ${bucket} --key ${key} --version-id ${version} /tmp/novabank-app.zip > /dev/null
+python3 -m zipfile -e /tmp/novabank-app.zip /home/ec2-user/novabank
+chmod +x /home/ec2-user/novabank/scripts/*.sh
+chown -R ec2-user: /home/ec2-user/novabank /var/lib/novabank
+sudo -u ec2-user bash -c 'cd /home/ec2-user/novabank && python3.12 -m venv .venv && .venv/bin/pip install -q -r requirements-backend.txt'
+
+cat > /etc/novabank.env <<'ENVEOF'
+HOST=0.0.0.0
+PORT=8000
+AWS_DEFAULT_REGION=${region}
+NOVABANK_DB=/var/lib/novabank/novabank.db
+NOVABANK_METRICS=cloudwatch
+NOVABANK_CONTROLS=ssm
+NOVABANK_RUNTIME_ARNS='${runtime_arns}'
+NOVABANK_MEMORY_ID=${memory_id}
+NOVABANK_EXTERNAL_URL=http://127.0.0.1:8080
+NOVABANK_CUSTOMER_TOPIC_ARN=${customer_topic_arn}
+ENVEOF
+
+/home/ec2-user/novabank/scripts/run-wiremock.sh
+
+cp /home/ec2-user/novabank/ops/novabank.service /etc/systemd/system/novabank.service
+systemctl daemon-reload
+systemctl enable --now novabank
+
+echo ${sha} > /home/ec2-user/novabank/RELEASE
+chown ec2-user: /home/ec2-user/novabank/RELEASE

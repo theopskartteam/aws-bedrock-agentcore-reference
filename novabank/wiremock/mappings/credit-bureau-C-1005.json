@@ -1,0 +1,20 @@
+{
+  "name": "credit-bureau-C-1005",
+  "request": {
+    "method": "GET",
+    "urlPath": "/credit-bureau/v1/profiles/C-1005"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "customer_id": "C-1005",
+      "name": "Sofia Alvarez",
+      "credit_score": 725,
+      "monthly_debt": 600,
+      "applications_last_30d": 1
+    }
+  }
+}

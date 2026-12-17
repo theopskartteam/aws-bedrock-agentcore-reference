@@ -1,0 +1,31 @@
+# Built files. The pipeline rebuilds them every time.
+build/
+*.zip
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Secrets and local settings. Never commit these.
+.env
+*.env
+!ops/novabank.env.example
+*.pem
+*.key
+terraform.tfvars
+*.auto.tfvars
+
+# Terraform working files (the state lives in S3, not in git)
+.terraform/
+*.tfstate
+*.tfstate.*
+tfplan
+backend_override.tf
+crash.log
+
+# Local database and notes
+*.db
+notes.txt
+.DS_Store

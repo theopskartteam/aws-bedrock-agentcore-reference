@@ -1,0 +1,20 @@
+{
+  "name": "credit-bureau-C-1003",
+  "request": {
+    "method": "GET",
+    "urlPath": "/credit-bureau/v1/profiles/C-1003"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "customer_id": "C-1003",
+      "name": "Priya Nair",
+      "credit_score": 701,
+      "monthly_debt": 300,
+      "applications_last_30d": 5
+    }
+  }
+}

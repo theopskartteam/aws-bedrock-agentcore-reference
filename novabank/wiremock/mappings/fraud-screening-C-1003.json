@@ -1,0 +1,17 @@
+{
+  "name": "fraud-screening-C-1003",
+  "request": {
+    "method": "GET",
+    "urlPath": "/fraud-screening/v1/customers/C-1003/velocity"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "customer_id": "C-1003",
+      "applications_last_30d": 5
+    }
+  }
+}

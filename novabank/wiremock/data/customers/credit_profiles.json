@@ -1,0 +1,7 @@
+{
+  "C-1001": {"name": "Maya Chen",     "credit_score": 742, "monthly_debt": 450,  "applications_last_30d": 1},
+  "C-1002": {"name": "Omar Haddad",   "credit_score": 668, "monthly_debt": 900,  "applications_last_30d": 1},
+  "C-1003": {"name": "Priya Nair",    "credit_score": 701, "monthly_debt": 300,  "applications_last_30d": 5},
+  "C-1004": {"name": "Liam O'Brien",  "credit_score": 590, "monthly_debt": 1200, "applications_last_30d": 0},
+  "C-1005": {"name": "Sofia Alvarez", "credit_score": 725, "monthly_debt": 600,  "applications_last_30d": 1}
+}

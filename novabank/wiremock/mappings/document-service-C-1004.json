@@ -1,0 +1,26 @@
+{
+  "name": "document-service-C-1004",
+  "request": {
+    "method": "GET",
+    "urlPath": "/document-service/v1/customers/C-1004/documents"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "customer_id": "C-1004",
+      "identity": {
+        "name": "Liam O'Brien",
+        "expires": "2025-01-10",
+        "valid": false
+      },
+      "payslip": {
+        "name": "Liam O'Brien",
+        "monthly_income": 3900,
+        "valid": true
+      }
+    }
+  }
+}

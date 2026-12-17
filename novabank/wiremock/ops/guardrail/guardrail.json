@@ -1,0 +1,19 @@
+{
+  "name": "novabank-guardrail",
+  "description": "NovaBank LoanAssist: blocks prompt attacks, masks SSN and card numbers. No denied topics, on purpose: every loan message is about credit and money, so a topic rule blocks real customers.",
+  "contentPolicyConfig": {
+    "filtersConfig": [
+      {"type": "PROMPT_ATTACK", "inputStrength": "HIGH", "outputStrength": "NONE"}
+    ],
+    "tierConfig": {"tierName": "STANDARD"}
+  },
+  "sensitiveInformationPolicyConfig": {
+    "piiEntitiesConfig": [
+      {"type": "US_SOCIAL_SECURITY_NUMBER", "action": "ANONYMIZE"},
+      {"type": "CREDIT_DEBIT_CARD_NUMBER", "action": "ANONYMIZE"}
+    ]
+  },
+  "crossRegionConfig": {"guardrailProfileIdentifier": "us.guardrail.v1:0"},
+  "blockedInputMessaging": "Sorry, I can't process that message.",
+  "blockedOutputsMessaging": "Sorry, I can't share that."
+}
