@@ -131,4 +131,4 @@ Always, when you are done: `python3 scripts/cleanup.py --bucket <bucket> --dry-r
 
 ## Learn the full course
 
-The videos give you the tour. The paid course goes deep on each of the twelve questions with labs on your own AWS account. Launch: 25 December 2026.
+The videos give you the tour.
