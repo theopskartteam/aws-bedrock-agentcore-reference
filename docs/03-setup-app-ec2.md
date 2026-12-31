@@ -75,14 +75,19 @@ At this point the product works, with a scripted model and the agents inside the
 ## 7. Run it as a service
 
 ```bash
-sudo mkdir -p /var/lib/novabank && sudo chown ec2-user: /var/lib/novabank
-sudo cp ops/novabank.env.example /etc/novabank.env
-sudo cp ops/novabank.service /etc/systemd/system/novabank.service
-sudo systemctl daemon-reload
-sudo systemctl enable --now novabank
-systemctl status novabank --no-pager
+echo $VIRTUAL_ENV                       # just to see where your current venv lives
+deactivate
+cd ~/aws-bedrock-agentcore-reference
+ls requirements-backend.txt             # must exist
+python3.12 --version || python3 --version
+python3.12 -m venv .venv                # use python3 if the line above says python3.12 is missing
+.venv/bin/pip install -r requirements-backend.txt
+ls -l ~/novabank/.venv/bin/python       # must show a file now
+sudo systemctl restart novabank
+sudo systemctl status novabank --no-pager
 curl -s localhost:8000/api/health
 ```
+
 
 Useful commands you will use in the videos:
 
