@@ -105,6 +105,31 @@ cd infra
 terraform fmt -recursive
 terraform init
 terraform validate
+
+Note - If you face this error on your cloud shell 
+
+infra $ 
+infra $ terraform init
+Initializing the backend...
+
+Initializing provider plugins...
+- Reusing version 6.75.0 of hashicorp/aws from the dependency lock file
+- Installing hashicorp/aws v6.75.0...
+╷
+│ Error: Failed to install provider
+│ 
+│ Error while installing hashicorp/aws v6.75.0: write .terraform/providers/registry.terraform.io/hashicorp/aws/6.75.0/linux_amd64/terraform-provider-aws_v6.75.0_x5: no space left on device
+╵
+infra $ 
+
+Fix - 
+
+cat >> ~/.bashrc <<'EOF'
+export TF_DATA_DIR=/tmp/tfdata TF_PLUGIN_CACHE_DIR=/tmp/tfcache
+mkdir -p $TF_DATA_DIR $TF_PLUGIN_CACHE_DIR
+EOF
+source ~/.bashrc
+
 ```
 
 | Command | What it does | A good result |
@@ -119,6 +144,9 @@ If `validate` complains about an unknown argument or attribute, copy the whole m
 
 ```bash
 terraform plan
+OR
+
+terraform plan -var-file=terraform.tfvars -out=tfplan 2>&1 | tee ~/tf-4-plan.log
 ```
 
 The plan is the list of everything Terraform would do, and nothing has happened yet. Read it from the bottom: the last line says `Plan: NN to add, 0 to change, 0 to destroy.` On a fresh account `to destroy` must be `0`. Scroll up and find five things you recognise: `aws_instance.app`, `aws_lambda_function.tools`, `aws_bedrockagentcore_gateway.tools`, `aws_bedrockagentcore_agent_runtime.specialist["intake"]`, and `aws_cloudwatch_metric_alarm.this["heartbeat-missing"]`.
@@ -129,6 +157,9 @@ A `+` is create, `~` is change, `-` is destroy, `-/+` is replace. The habit this
 
 ```bash
 terraform apply
+OR
+
+terraform apply tfplan 2>&1 | tee ~/tf-5-apply.log
 ```
 
 It prints the plan again and asks `Do you want to perform these actions?` Type `yes`. It takes about 10 to 15 minutes; the Runtimes take the longest. When it ends it prints the outputs, among them `app_url`.
